@@ -1,76 +1,83 @@
-import axios from 'axios';
-import { HF_API_BASE, HF_MODEL } from '../utils/constants';
+const UNAVAILABLE_RESPONSE = 'Data currently unavailable from dashboard sources.';
+const DASHBOARD_ONLY_RESPONSE = 'I only answer using dashboard data.';
 
-// Call Hugging Face Mistral API for chatbot
+const normalize = (value = '') => value.toString().toLowerCase();
+
+const hasDashboardData = (context) => {
+  return Boolean(
+    context &&
+      !context.includes('No dashboard data') &&
+      (context.includes('CURRENT ISS DATA') || context.includes('ASTRONAUTS IN SPACE') || context.includes('LATEST NEWS'))
+  );
+};
+
+const getMatchingNewsLines = (question, context) => {
+  const keywords = normalize(question)
+    .split(/\W+/)
+    .filter(word => word.length > 3);
+
+  return context
+    .split('\n')
+    .filter(line => /^\d+\./.test(line.trim()) || line.trim().startsWith('Description:'))
+    .filter(line => keywords.length === 0 || keywords.some(keyword => normalize(line).includes(keyword)))
+    .slice(0, 6);
+};
+
+// Local, deterministic dashboard assistant. It makes no internet or model calls.
 export const callAI = async (message, context = '') => {
   try {
-    const token = import.meta.env.VITE_AI_TOKEN;
-    if (!token) {
-      throw new Error('Missing VITE_AI_TOKEN. Add it to .env.local to use the assistant.');
+    if (!hasDashboardData(context)) {
+      return UNAVAILABLE_RESPONSE;
     }
 
-    const fullPrompt = `You are a dashboard assistant.
+    const question = normalize(message);
 
-You ONLY answer from dashboard data.
-
-If answer is unavailable in dashboard data, respond:
-'I only answer using dashboard data.'
-
-DATA:
-${context || 'No dashboard data is currently loaded.'}
-
-QUESTION:
-${message}
-
-ANSWER:`;
-
-    const response = await axios.post(
-      `${HF_API_BASE}/${HF_MODEL}`,
-      {
-        inputs: fullPrompt,
-        parameters: {
-          max_new_tokens: 150,
-          temperature: 0.2,
-          top_p: 0.8,
-          return_full_text: false,
-        },
-      },
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      }
-    );
-
-    if (response.data && response.data[0]) {
-      const generatedText = response.data[0].generated_text;
-      const responseText = generatedText.replace(fullPrompt, '').replace(/^ANSWER:\s*/i, '').trim();
-      return responseText || "I only answer using dashboard data.";
+    if (question.includes('iss') || question.includes('location') || question.includes('latitude') || question.includes('longitude') || question.includes('speed')) {
+      const issBlock = context.match(/CURRENT ISS DATA:\n([\s\S]*?)(\n\n|$)/)?.[1]?.trim();
+      return issBlock ? `Current ISS data:\n${issBlock}` : UNAVAILABLE_RESPONSE;
     }
 
-    return "I only answer using dashboard data.";
+    if (question.includes('astronaut') || question.includes('people') || question.includes('spacecraft') || question.includes('craft')) {
+      const astronautBlock = context.match(/ASTRONAUTS IN SPACE:[\s\S]*?(?=\n\nLATEST NEWS|\n\nCURRENT ISS DATA|$)/)?.[0]?.trim();
+      return astronautBlock ? astronautBlock : UNAVAILABLE_RESPONSE;
+    }
+
+    if (question.includes('news') || question.includes('headline') || question.includes('article') || question.includes('bbc')) {
+      const newsBlock = context.match(/LATEST NEWS[\s\S]*$/)?.[0]?.trim();
+      return newsBlock ? newsBlock : UNAVAILABLE_RESPONSE;
+    }
+
+    const matchingNews = getMatchingNewsLines(message, context);
+    if (matchingNews.length > 0) {
+      return `Matching dashboard news:\n${matchingNews.join('\n')}`;
+    }
+
+    return DASHBOARD_ONLY_RESPONSE;
   } catch (error) {
-    console.error('Error calling AI:', error);
-    throw error;
+    console.error('Error generating dashboard response:', error);
+    return UNAVAILABLE_RESPONSE;
   }
 };
 
-// Build context from dashboard data for AI
+// Build context from dashboard data only. No external AI or internet data is used.
 export const buildAIContext = (issData, astronauts, news) => {
   let context = '';
 
   if (issData) {
-    context += `\nCURRENT ISS DATA:\n`;
+    context += '\nCURRENT ISS DATA:\n';
     context += `- Latitude: ${issData.latitude}\n`;
     context += `- Longitude: ${issData.longitude}\n`;
-    context += `- Speed: ${issData.speed} km/h\n`;
-    context += `- Location: ${issData.location}\n`;
+    context += `- Speed: ${Number(issData.speed || 0).toFixed(2)} km/h\n`;
+    context += `- Location: ${issData.location || 'International Waters'}\n`;
   }
 
-  if (astronauts) {
-    context += `\nASTRONAUTS IN SPACE: ${astronauts.count}\n`;
-    astronauts.people.forEach(person => {
-      context += `- ${person.name} (${person.craft})\n`;
+  const people = astronauts?.people || astronauts?.astronauts || [];
+  const count = astronauts?.count ?? astronauts?.number ?? people.length;
+
+  if (people.length > 0 || count > 0) {
+    context += `\nASTRONAUTS IN SPACE: ${count}\n`;
+    people.forEach(person => {
+      context += `- ${person.name} (${person.craft || 'Unknown spacecraft'})\n`;
     });
   }
 
@@ -84,5 +91,5 @@ export const buildAIContext = (issData, astronauts, news) => {
     });
   }
 
-  return context;
+  return context || 'No dashboard data is currently loaded.';
 };
