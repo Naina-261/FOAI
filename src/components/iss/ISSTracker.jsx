@@ -1,4 +1,3 @@
-import React from 'react';
 import ISSMap from './ISSMap';
 import ISSStats from './ISSStats';
 import PeopleInSpace from './PeopleInSpace';

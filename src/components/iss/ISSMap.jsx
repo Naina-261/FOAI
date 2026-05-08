@@ -1,15 +1,36 @@
-import React from 'react';
-import { MapContainer, TileLayer, Polyline, Marker, Popup } from 'react-leaflet';
+import { useEffect } from 'react';
+import { MapContainer, TileLayer, Polyline, Marker, Popup, Tooltip, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 
 // Custom ISS marker icon
 const ISSIcon = L.icon({
-  iconUrl: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMiIgaGVpZ2h0PSIzMiIgdmlld0JveD0iMCAwIDMyIDMyIj48cmVjdCB3aWR0aD0iMzIiIGhlaWdodD0iMzIiIGZpbGw9InRyYW5zcGFyZW50Ii8+PGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iOCIgZmlsbD0iIzMzNjdjYyIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIiLz48cGF0aCBkPSJNMTYgOHYxNk0xIDE2aDE2IiBzdHJva2U9IiMzMzY3Y2MiIHN0cm9rZS13aWR0aD0iMiIvPjwvc3ZnPg==',
-  iconSize: [32, 32],
-  iconAnchor: [16, 16],
-  popupAnchor: [0, -16],
+  iconUrl:
+    'data:image/svg+xml;charset=UTF-8,' +
+    encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+        <circle cx="24" cy="24" r="15" fill="#2563eb" stroke="#ffffff" stroke-width="3"/>
+        <path d="M10 24h28M24 10v28M15 15l18 18M33 15L15 33" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="24" cy="24" r="4" fill="#f59e0b"/>
+      </svg>
+    `),
+  iconSize: [42, 42],
+  iconAnchor: [21, 21],
+  popupAnchor: [0, -18],
 });
+
+const SmoothMapUpdater = ({ center }) => {
+  const map = useMap();
+
+  useEffect(() => {
+    map.flyTo(center, map.getZoom(), {
+      animate: true,
+      duration: 1.2,
+    });
+  }, [center, map]);
+
+  return null;
+};
 
 const ISSMap = ({ position, locations = [] }) => {
   if (!position) {
@@ -28,8 +49,10 @@ const ISSMap = ({ position, locations = [] }) => {
       <MapContainer
         center={mapCenter}
         zoom={3}
+        zoomControl
         style={{ height: '100%', width: '100%' }}
       >
+        <SmoothMapUpdater center={mapCenter} />
         <TileLayer
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; OpenStreetMap contributors'
@@ -51,6 +74,9 @@ const ISSMap = ({ position, locations = [] }) => {
           position={mapCenter}
           icon={ISSIcon}
         >
+          <Tooltip direction="top" offset={[0, -18]} opacity={1} permanent={false}>
+            ISS current position
+          </Tooltip>
           <Popup>
             <div className="text-sm">
               <p className="font-semibold">International Space Station</p>

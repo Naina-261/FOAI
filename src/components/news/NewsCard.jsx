@@ -1,9 +1,9 @@
-import React from 'react';
 import { ExternalLink, Calendar, User, Building } from 'lucide-react';
 
 const NewsCard = ({ article }) => {
   const imageUrl = article.image_url || article.image;
-  const publishDate = new Date(article.pubDate).toLocaleDateString();
+  const publishDate = article.pubDate ? new Date(article.pubDate).toLocaleDateString() : 'Unknown date';
+  const author = Array.isArray(article.creator) ? article.creator.join(', ') : article.creator;
 
   const handleImageError = (e) => {
     e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"%3E%3Crect fill="%23e5e7eb" width="400" height="300"/%3E%3Ctext x="50%25" y="50%25" text-anchor="middle" dy=".3em" fill="%239ca3af" font-size="18"%3ENo Image%3C/text%3E%3C/svg%3E';
@@ -49,10 +49,10 @@ const NewsCard = ({ article }) => {
         </p>
 
         {/* Author */}
-        {article.creator && (
+        {author && (
           <div className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400 mb-4">
             <User className="w-3 h-3" />
-            <span className="line-clamp-1">{article.creator}</span>
+            <span className="line-clamp-1">{author}</span>
           </div>
         )}
 

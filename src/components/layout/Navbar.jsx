@@ -1,4 +1,3 @@
-import React from 'react';
 import { Satellite } from 'lucide-react';
 import ThemeToggle from '../common/ThemeToggle';
 
@@ -11,8 +10,8 @@ const Navbar = ({ theme, onThemeToggle }) => {
           <div className="flex items-center gap-3">
             <Satellite className="w-8 h-8 text-blue-600 dark:text-blue-400" />
             <div>
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">ISS Dashboard</h1>
-              <p className="text-xs text-gray-500 dark:text-gray-400">& News AI</p>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white">ISS & News AI Dashboard</h1>
+              <p className="text-xs text-gray-500 dark:text-gray-400">Live orbit, news, and assistant</p>
             </div>
           </div>
 

@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getLatestNews, searchNews as searchNewsService } from '../services/newsApi';
+import toast from 'react-hot-toast';
 
 export const useNewsData = () => {
   const [news, setNews] = useState([]);
@@ -20,10 +21,14 @@ export const useNewsData = () => {
       }
       
       setNews(newsData || []);
+      if (query) {
+        toast.success(`Found ${newsData?.length || 0} articles`);
+      }
       setLoading(false);
     } catch (err) {
       console.error('Error fetching news:', err);
       setError(err.message);
+      toast.error('Unable to load news');
       setLoading(false);
     }
   }, []);

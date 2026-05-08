@@ -1,4 +1,6 @@
 // LocalStorage utility functions
+import { CHAT_MAX_MESSAGES } from './constants';
+
 const CACHE_PREFIX = 'iss_dashboard_';
 
 export const setLocalStorage = (key, value, expirationMinutes = null) => {
@@ -14,7 +16,13 @@ export const getLocalStorage = (key) => {
   const item = localStorage.getItem(`${CACHE_PREFIX}${key}`);
   if (!item) return null;
 
-  const data = JSON.parse(item);
+  let data;
+  try {
+    data = JSON.parse(item);
+  } catch {
+    localStorage.removeItem(`${CACHE_PREFIX}${key}`);
+    return null;
+  }
   
   // Check if expired
   if (data.expiration && data.expiration < Date.now()) {
@@ -51,5 +59,5 @@ export const getChatHistory = () => {
 };
 
 export const setChatHistory = (messages) => {
-  setLocalStorage('chat_history', messages);
+  setLocalStorage('chat_history', messages.slice(-CHAT_MAX_MESSAGES));
 };

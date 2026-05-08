@@ -1,5 +1,4 @@
-import React from 'react';
-import { Satellite, Radio, Newspaper, MessageCircle } from 'lucide-react';
+import { Satellite, Radio, Newspaper } from 'lucide-react';
 
 const Sidebar = ({ activeSection, onSectionChange, isMobile, onClose }) => {
   const sections = [

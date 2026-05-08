@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Navbar from '../components/layout/Navbar';
 import Sidebar from '../components/layout/Sidebar';
 import Footer from '../components/layout/Footer.jsx';
 import ISSTracker from '../components/iss/ISSTracker';
+import ISSSpeedChart from '../components/iss/ISSSpeedChart';
 import NewsDashboard from '../components/news/NewsDashboard';
+import NewsDistributionChart from '../components/news/NewsDistributionChart';
 import ChatBot from '../components/chatbot/ChatBot';
 import { useTheme } from '../hooks/useTheme';
 import { useISSData } from '../hooks/useISSData';
@@ -19,7 +21,7 @@ const Dashboard = () => {
   const newsData = useNewsData();
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-[radial-gradient(circle_at_top_left,#dbeafe,transparent_30%),linear-gradient(135deg,#f8fafc,#eef2ff_45%,#f8fafc)] dark:bg-[radial-gradient(circle_at_top_left,rgba(37,99,235,0.22),transparent_32%),linear-gradient(135deg,#020617,#111827_45%,#0f172a)]">
       <Navbar theme={theme} onThemeToggle={toggleTheme} />
 
       <div className="flex">
@@ -66,14 +68,15 @@ const Dashboard = () => {
               <div className="space-y-6">
                 <h2 className="text-3xl font-bold text-gray-900 dark:text-white">Analytics</h2>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  <div className="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
-                    <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">ISS Speed Chart</h3>
-                    <p className="text-gray-600 dark:text-gray-400">Speed analytics available in ISS Tracker section</p>
-                  </div>
-                  <div className="bg-white dark:bg-gray-800 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
-                    <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-4">News Distribution</h3>
-                    <p className="text-gray-600 dark:text-gray-400">News distribution chart available in News section</p>
-                  </div>
+                  <ISSSpeedChart speedHistory={issData.speedHistory} loading={issData.loading} />
+                  {newsData.news.length > 0 ? (
+                    <NewsDistributionChart news={newsData.news} onSourceFilter={() => setActiveSection('news')} />
+                  ) : (
+                    <div className="bg-white/80 dark:bg-gray-800/80 rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                      <h3 className="text-lg font-bold text-gray-900 dark:text-white mb-2">News Distribution</h3>
+                      <p className="text-gray-600 dark:text-gray-400">Load news articles to populate source analytics.</p>
+                    </div>
+                  )}
                 </div>
               </div>
             )}

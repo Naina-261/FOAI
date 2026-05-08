@@ -4,14 +4,25 @@ import { HF_API_BASE, HF_MODEL } from '../utils/constants';
 // Call Hugging Face Mistral API for chatbot
 export const callAI = async (message, context = '') => {
   try {
-    const systemPrompt = `You are a dashboard assistant for an ISS & News Dashboard. 
-You ONLY answer questions using the provided dashboard data. 
-If the answer is not available in the dashboard data, respond with exactly: "I only answer using dashboard data."
-Do not make up information or provide general knowledge answers.`;
+    const token = import.meta.env.VITE_AI_TOKEN;
+    if (!token) {
+      throw new Error('Missing VITE_AI_TOKEN. Add it to .env.local to use the assistant.');
+    }
 
-    const fullPrompt = context 
-      ? `${systemPrompt}\n\nDASHBOARD DATA:\n${context}\n\nQUESTION: ${message}`
-      : `${systemPrompt}\n\nQUESTION: ${message}`;
+    const fullPrompt = `You are a dashboard assistant.
+
+You ONLY answer from dashboard data.
+
+If answer is unavailable in dashboard data, respond:
+'I only answer using dashboard data.'
+
+DATA:
+${context || 'No dashboard data is currently loaded.'}
+
+QUESTION:
+${message}
+
+ANSWER:`;
 
     const response = await axios.post(
       `${HF_API_BASE}/${HF_MODEL}`,
@@ -19,22 +30,22 @@ Do not make up information or provide general knowledge answers.`;
         inputs: fullPrompt,
         parameters: {
           max_new_tokens: 150,
-          temperature: 0.7,
-          top_p: 0.9,
+          temperature: 0.2,
+          top_p: 0.8,
+          return_full_text: false,
         },
       },
       {
         headers: {
-          Authorization: `Bearer ${import.meta.env.VITE_AI_TOKEN}`,
+          Authorization: `Bearer ${token}`,
         },
       }
     );
 
     if (response.data && response.data[0]) {
       const generatedText = response.data[0].generated_text;
-      // Extract only the response part (after the prompt)
-      const responseText = generatedText.split('QUESTION:')[1] || generatedText;
-      return responseText.trim();
+      const responseText = generatedText.replace(fullPrompt, '').replace(/^ANSWER:\s*/i, '').trim();
+      return responseText || "I only answer using dashboard data.";
     }
 
     return "I only answer using dashboard data.";
@@ -65,8 +76,11 @@ export const buildAIContext = (issData, astronauts, news) => {
 
   if (news && news.length > 0) {
     context += `\nLATEST NEWS (${news.length} articles):\n`;
-    news.slice(0, 5).forEach((article, index) => {
+    news.slice(0, 10).forEach((article, index) => {
       context += `${index + 1}. ${article.title}\n`;
+      if (article.description) {
+        context += `   Description: ${article.description}\n`;
+      }
     });
   }
 

@@ -1,14 +1,18 @@
-import React, { useState } from 'react';
+import { useMemo, useState } from 'react';
 import NewsCard from './NewsCard';
 import NewsSearch from './NewsSearch';
 import NewsDistributionChart from './NewsDistributionChart';
-import Loader from '../common/Loader';
 import ErrorMessage from '../common/ErrorMessage';
 import RefreshButton from '../common/RefreshButton';
 
 const NewsDashboard = ({ newsData }) => {
   const { news, loading, error, searchQuery, handleSearch, refresh, sortByDate, sortBySource } = newsData;
-  const [currentNews, setCurrentNews] = useState(news);
+  const [selectedSource, setSelectedSource] = useState(null);
+
+  const visibleNews = useMemo(() => {
+    if (!selectedSource) return news;
+    return news.filter(article => (article.source_id || 'Unknown') === selectedSource);
+  }, [news, selectedSource]);
 
   const handleSort = (sortType) => {
     if (sortType === 'date-desc') {
@@ -21,13 +25,14 @@ const NewsDashboard = ({ newsData }) => {
   };
 
   const handleSourceFilter = (source) => {
-    const filtered = news.filter(article => article.source_id === source);
-    setCurrentNews(filtered);
+    setSelectedSource(source);
   };
 
   const handleClearFilter = () => {
-    setCurrentNews(news);
+    setSelectedSource(null);
   };
+
+  const skeletons = Array.from({ length: 6 }, (_, index) => index);
 
   return (
     <div className="space-y-6">
@@ -51,10 +56,11 @@ const NewsDashboard = ({ newsData }) => {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            Showing <span className="font-bold">{news.length}</span> articles
+            Showing <span className="font-bold">{visibleNews.length}</span> of <span className="font-bold">{news.length}</span> articles
+            {selectedSource ? <span> from {selectedSource}</span> : null}
           </p>
         </div>
-        {currentNews.length !== news.length && (
+        {selectedSource && (
           <button
             onClick={handleClearFilter}
             className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition-colors text-sm font-medium"
@@ -66,8 +72,19 @@ const NewsDashboard = ({ newsData }) => {
 
       {/* News Grid */}
       {loading ? (
-        <div className="flex items-center justify-center py-12">
-          <Loader size="lg" />
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {skeletons.map(item => (
+            <div key={item} className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 overflow-hidden animate-pulse">
+              <div className="h-48 bg-gray-200 dark:bg-gray-700" />
+              <div className="p-4 space-y-3">
+                <div className="h-3 w-1/2 rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-5 w-full rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-5 w-5/6 rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-16 w-full rounded bg-gray-200 dark:bg-gray-700" />
+                <div className="h-9 w-32 rounded bg-gray-200 dark:bg-gray-700" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : news.length === 0 ? (
         <div className="text-center py-12 bg-gray-50 dark:bg-gray-800 rounded-lg">
@@ -75,8 +92,8 @@ const NewsDashboard = ({ newsData }) => {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {currentNews.map((article, index) => (
-            <NewsCard key={index} article={article} />
+          {visibleNews.map((article, index) => (
+            <NewsCard key={article.article_id || article.link || index} article={article} />
           ))}
         </div>
       )}

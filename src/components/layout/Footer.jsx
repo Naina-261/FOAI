@@ -1,4 +1,3 @@
-import React from 'react';
 
 const Footer = () => {
   return (
@@ -17,10 +16,10 @@ const Footer = () => {
           <div>
             <h3 className="font-semibold text-gray-900 dark:text-white mb-3">Data Sources</h3>
             <ul className="text-sm text-gray-600 dark:text-gray-400 space-y-1">
-              <li>• ISS Position: Open Notify API</li>
-              <li>• Location: OpenStreetMap Nominatim</li>
-              <li>• News: NewsData.io</li>
-              <li>• AI: Hugging Face</li>
+              <li>- ISS Position: Open Notify API</li>
+              <li>- Location: OpenStreetMap Nominatim</li>
+              <li>- News: NewsData.io</li>
+              <li>- AI: Hugging Face</li>
             </ul>
           </div>
 
@@ -36,7 +35,7 @@ const Footer = () => {
 
         <div className="border-t border-gray-200 dark:border-gray-800 pt-6">
           <p className="text-center text-sm text-gray-600 dark:text-gray-400">
-            © 2026 ISS & News AI Dashboard. Built with React & Vite.
+            2026 ISS & News AI Dashboard. Built with React & Vite.
           </p>
         </div>
       </div>

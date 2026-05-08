@@ -6,8 +6,8 @@ export const getISSPosition = async () => {
   try {
     const response = await axios.get(`${ISS_API_BASE}${ISS_NOW_ENDPOINT}`);
     return {
-      latitude: response.data.iss_position.latitude,
-      longitude: response.data.iss_position.longitude,
+      latitude: Number(response.data.iss_position.latitude),
+      longitude: Number(response.data.iss_position.longitude),
       timestamp: new Date(response.data.timestamp * 1000),
     };
   } catch (error) {
@@ -45,7 +45,7 @@ export const getLocationName = async (latitude, longitude) => {
       },
     });
     
-    const address = response.data.address;
+    const address = response.data.address || {};
     
     // Try to get meaningful location
     return (
@@ -54,6 +54,8 @@ export const getLocationName = async (latitude, longitude) => {
       address.state ||
       address.ocean ||
       address.sea ||
+      address.region ||
+      response.data.display_name ||
       'International Waters'
     );
   } catch (error) {

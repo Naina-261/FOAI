@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { getISSPosition, getAstronautsInSpace, getLocationName } from '../services/issApi';
 import { calculateDistance, calculateSpeed } from '../utils/haversine';
 import { ISS_UPDATE_INTERVAL, CHART_MAX_POINTS, POSITION_HISTORY_MAX } from '../utils/constants';
@@ -11,6 +11,7 @@ export const useISSData = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [locationName, setLocationName] = useState('Loading...');
+  const previousPositionRef = useRef(null);
 
   const fetchData = useCallback(async () => {
     try {
@@ -21,14 +22,14 @@ export const useISSData = () => {
       
       // Calculate speed if we have previous position
       let newSpeed = 0;
-      if (position) {
+      if (previousPositionRef.current) {
         const distance = calculateDistance(
-          position.latitude,
-          position.longitude,
+          previousPositionRef.current.latitude,
+          previousPositionRef.current.longitude,
           issData.latitude,
           issData.longitude
         );
-        const timeSeconds = (issData.timestamp - position.timestamp) / 1000;
+        const timeSeconds = (issData.timestamp - previousPositionRef.current.timestamp) / 1000;
         newSpeed = calculateSpeed(distance, timeSeconds);
       }
 
@@ -57,6 +58,7 @@ export const useISSData = () => {
         ...issData,
         speed: newSpeed,
       });
+      previousPositionRef.current = issData;
 
       // Fetch astronauts
       const astroData = await getAstronautsInSpace();
@@ -68,12 +70,12 @@ export const useISSData = () => {
       setError(err.message);
       setLoading(false);
     }
-  }, [position]);
+  }, []);
 
   // Fetch data on component mount
   useEffect(() => {
     fetchData();
-  }, []);
+  }, [fetchData]);
 
   // Set up auto-refresh interval
   useEffect(() => {

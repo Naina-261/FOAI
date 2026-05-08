@@ -8,6 +8,11 @@ const CACHE_DURATION = 15; // 15 minutes
 // Get latest news
 export const getLatestNews = async (searchQuery = null) => {
   try {
+    const apiKey = import.meta.env.VITE_NEWS_API_KEY;
+    if (!apiKey) {
+      throw new Error('Missing VITE_NEWS_API_KEY. Add it to .env.local to load news.');
+    }
+
     // Check cache first
     const cachedNews = getLocalStorage(NEWS_CACHE_KEY);
     if (cachedNews && !searchQuery) {
@@ -15,7 +20,7 @@ export const getLatestNews = async (searchQuery = null) => {
     }
 
     const params = {
-      apikey: import.meta.env.VITE_NEWS_API_KEY,
+      apikey: apiKey,
       language: 'en',
       country: 'us',
       limit: NEWS_ARTICLES_COUNT,
@@ -43,9 +48,13 @@ export const getLatestNews = async (searchQuery = null) => {
     console.error('Error fetching news:', error);
     
     // Return cached news if available (even if expired during error)
-    const cachedNews = localStorage.getItem(`iss_dashboard_${NEWS_CACHE_KEY}`);
-    if (cachedNews) {
-      return JSON.parse(cachedNews).value;
+    try {
+      const cachedNews = localStorage.getItem(`iss_dashboard_${NEWS_CACHE_KEY}`);
+      if (cachedNews) {
+        return JSON.parse(cachedNews).value;
+      }
+    } catch {
+      localStorage.removeItem(`iss_dashboard_${NEWS_CACHE_KEY}`);
     }
 
     throw error;

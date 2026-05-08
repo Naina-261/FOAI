@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X, MessageCircle, Trash2 } from 'lucide-react';
 import ChatMessage from './ChatMessage';
 import ChatInput from './ChatInput';
 import { callAI, buildAIContext } from '../../services/aiApi';
 import { getChatHistory, setChatHistory } from '../../utils/localStorage';
+import { CHAT_MAX_MESSAGES } from '../../utils/constants';
 import toast from 'react-hot-toast';
 
 const ChatBot = ({ issData, astronauts, news }) => {
@@ -23,7 +24,7 @@ const ChatBot = ({ issData, astronauts, news }) => {
   // Auto-scroll to bottom
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+  }, [messages, loading]);
 
   // Save messages to localStorage
   useEffect(() => {
@@ -41,7 +42,7 @@ const ChatBot = ({ issData, astronauts, news }) => {
       timestamp: new Date(),
     };
 
-    setMessages(prev => [...prev, userMessage]);
+    setMessages(prev => [...prev, userMessage].slice(-CHAT_MAX_MESSAGES));
     setLoading(true);
 
     try {
@@ -68,10 +69,19 @@ const ChatBot = ({ issData, astronauts, news }) => {
         timestamp: new Date(),
       };
 
-      setMessages(prev => [...prev, aiMessage]);
+      setMessages(prev => [...prev, aiMessage].slice(-CHAT_MAX_MESSAGES));
     } catch (error) {
       console.error('Chat error:', error);
       toast.error('Failed to get AI response');
+      setMessages(prev => [
+        ...prev,
+        {
+          id: Date.now() + 2,
+          sender: 'ai',
+          text: 'I only answer using dashboard data.',
+          timestamp: new Date(),
+        },
+      ].slice(-CHAT_MAX_MESSAGES));
     } finally {
       setLoading(false);
     }
@@ -79,6 +89,7 @@ const ChatBot = ({ issData, astronauts, news }) => {
 
   const handleClearChat = () => {
     setMessages([]);
+    setChatHistory([]);
     toast.success('Chat history cleared');
   };
 
@@ -126,7 +137,7 @@ const ChatBot = ({ issData, astronauts, news }) => {
             {messages.length === 0 ? (
               <div className="h-full flex items-center justify-center text-center">
                 <div>
-                  <p className="text-gray-600 dark:text-gray-400 mb-2">👋 Hello!</p>
+                  <p className="text-gray-600 dark:text-gray-400 mb-2">Dashboard assistant ready</p>
                   <p className="text-xs text-gray-500 dark:text-gray-500">
                     Ask me about the ISS or latest news
                   </p>
@@ -137,6 +148,17 @@ const ChatBot = ({ issData, astronauts, news }) => {
                 {messages.map(message => (
                   <ChatMessage key={message.id} message={message} />
                 ))}
+                {loading && (
+                  <div className="flex justify-start mb-4">
+                    <div className="px-4 py-3 rounded-lg rounded-bl-none bg-gray-200 dark:bg-gray-700">
+                      <div className="flex gap-1">
+                        <span className="h-2 w-2 rounded-full bg-gray-500 animate-bounce" />
+                        <span className="h-2 w-2 rounded-full bg-gray-500 animate-bounce [animation-delay:120ms]" />
+                        <span className="h-2 w-2 rounded-full bg-gray-500 animate-bounce [animation-delay:240ms]" />
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <div ref={messagesEndRef} />
               </div>
             )}

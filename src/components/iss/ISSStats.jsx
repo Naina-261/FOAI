@@ -1,4 +1,3 @@
-import React from 'react';
 import { MapPin, Gauge, Clock, Navigation } from 'lucide-react';
 import { formatCoordinates } from '../../utils/haversine';
 
